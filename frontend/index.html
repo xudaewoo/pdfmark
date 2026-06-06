@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>pdfmark</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- noise texture overlay -->
+  <div class="noise" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="logo-mark">⬡</span>
+      <span class="logo-name">pdfmark</span>
+      <span class="logo-sep">/</span>
+      <span class="logo-sub">local OCR · PDF → Markdown</span>
+    </div>
+    <div class="engine-status" id="engineBadges">
+      <span class="status-loading">detecting engines…</span>
+    </div>
+  </header>
+
+  <div class="workspace">
+
+    <!-- ── Left Panel ── -->
+    <aside class="panel">
+      <div class="panel-margin-line" aria-hidden="true"></div>
+      <div class="panel-inner">
+
+        <!-- Upload -->
+        <div class="upload-zone" id="uploadZone">
+          <input type="file" id="fileInput" accept=".pdf,.docx,.pptx,.xlsx,.html" hidden>
+
+          <div class="upload-idle" id="uploadIdle">
+            <div class="upload-paper-mark" aria-hidden="true">
+              <svg width="32" height="40" viewBox="0 0 32 40" fill="none">
+                <path d="M4 0h16l12 12v26a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2z" fill="currentColor" opacity=".08"/>
+                <path d="M20 0l12 12H22a2 2 0 0 1-2-2V0z" fill="currentColor" opacity=".15"/>
+                <line x1="7" y1="20" x2="25" y2="20" stroke="currentColor" stroke-width="1.5" opacity=".3"/>
+                <line x1="7" y1="25" x2="25" y2="25" stroke="currentColor" stroke-width="1.5" opacity=".3"/>
+                <line x1="7" y1="30" x2="18" y2="30" stroke="currentColor" stroke-width="1.5" opacity=".3"/>
+              </svg>
+            </div>
+            <p class="upload-title">Drop your document</p>
+            <p class="upload-hint">or <button class="browse-btn" id="browseBtn">browse files</button></p>
+            <p class="upload-formats">PDF · DOCX · PPTX · XLSX · HTML</p>
+          </div>
+
+          <div class="upload-ready" id="uploadSelected" hidden>
+            <div class="ready-icon" aria-hidden="true">
+              <svg width="20" height="24" viewBox="0 0 32 40" fill="none">
+                <path d="M4 0h16l12 12v26a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2z" fill="currentColor" opacity=".2"/>
+                <path d="M20 0l12 12H22a2 2 0 0 1-2-2V0z" fill="currentColor" opacity=".35"/>
+              </svg>
+            </div>
+            <div class="ready-info">
+              <span class="ready-name" id="fileName"></span>
+              <span class="ready-size" id="fileSize"></span>
+            </div>
+            <button class="ready-clear" id="clearBtn" title="Remove">×</button>
+          </div>
+        </div>
+
+        <!-- Engine -->
+        <div class="section">
+          <div class="section-label">Engine</div>
+          <div class="engine-list" id="engineList">
+            <label class="engine-row">
+              <input type="radio" name="engine" value="docling" checked>
+              <div class="engine-body">
+                <span class="engine-name">Docling</span>
+                <span class="engine-dot" data-engine="docling"></span>
+                <span class="engine-note">text PDFs, tables, Office</span>
+              </div>
+            </label>
+            <label class="engine-row">
+              <input type="radio" name="engine" value="mineru">
+              <div class="engine-body">
+                <span class="engine-name">MinerU</span>
+                <span class="engine-dot" data-engine="mineru"></span>
+                <span class="engine-note">Chinese scans, complex layouts</span>
+              </div>
+            </label>
+            <label class="engine-row" id="glmRow">
+              <input type="radio" name="engine" value="glm_ocr">
+              <div class="engine-body">
+                <span class="engine-name">GLM-OCR</span>
+                <span class="engine-dot" data-engine="glm_ocr"></span>
+                <span class="engine-note">cloud · formulas · fallback</span>
+                <div class="glm-key-row" id="glmKeyRow" hidden>
+                  <input class="glm-key-input" id="glmKeyInput" type="password" placeholder="Paste API key…" autocomplete="off" spellcheck="false">
+                  <button class="glm-key-save" id="glmKeySave">Save</button>
+                </div>
+                <span class="glm-key-edit" id="glmKeyEdit" hidden>
+                  <button class="glm-key-change" id="glmKeyChange">change key</button>
+                </span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Options -->
+        <div class="section">
+          <button class="section-label section-toggle" id="optionsToggle">
+            Options
+            <svg class="toggle-arrow" width="10" height="10" viewBox="0 0 10 10" fill="none">
+              <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <div class="options-body" id="optionsPanel">
+            <label class="opt-row">
+              <input type="checkbox" id="forceOcr">
+              <span class="opt-check"></span>
+              <span class="opt-label">Force OCR</span>
+            </label>
+            <label class="opt-row">
+              <input type="checkbox" id="includeImages">
+              <span class="opt-check"></span>
+              <span class="opt-label">Extract images</span>
+            </label>
+            <div class="opt-pages">
+              <span class="opt-label">Page range</span>
+              <div class="pages-row">
+                <input class="page-input" type="number" id="pageStart" placeholder="1" min="1">
+                <span class="pages-dash">–</span>
+                <input class="page-input" type="number" id="pageEnd" placeholder="end" min="1">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-spacer"></div>
+
+        <!-- Convert button -->
+        <button class="forge-btn" id="convertBtn" disabled>
+          <span id="convertBtnText">Select a file to begin</span>
+          <span class="forge-spinner" id="btnSpinner" hidden></span>
+        </button>
+
+      </div>
+    </aside>
+
+    <!-- ── Right Output ── -->
+    <main class="output">
+
+      <div class="empty-state" id="emptyState">
+        <div class="empty-glyph" aria-hidden="true">
+          <svg width="52" height="64" viewBox="0 0 32 40" fill="none">
+            <path d="M4 0h16l12 12v26a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2z" fill="currentColor" opacity=".06"/>
+            <path d="M20 0l12 12H22a2 2 0 0 1-2-2V0z" fill="currentColor" opacity=".1"/>
+            <line x1="7" y1="17" x2="25" y2="17" stroke="currentColor" stroke-width="1.5" opacity=".12"/>
+            <line x1="7" y1="22" x2="25" y2="22" stroke="currentColor" stroke-width="1.5" opacity=".12"/>
+            <line x1="7" y1="27" x2="20" y2="27" stroke="currentColor" stroke-width="1.5" opacity=".12"/>
+          </svg>
+        </div>
+        <p class="empty-title">No document loaded</p>
+        <p class="empty-body">Upload a PDF or document on the left,<br>select an engine, and forge it into Markdown.</p>
+      </div>
+
+      <div class="progress-state" id="progressState" hidden>
+        <div class="forge-progress">
+          <div class="progress-track">
+            <div class="progress-fill" id="progressBar"></div>
+          </div>
+          <p class="progress-text" id="progressLabel">Processing…</p>
+        </div>
+      </div>
+
+      <div class="result-state" id="resultState" hidden>
+        <div class="result-bar">
+          <div class="result-tabs">
+            <button class="r-tab active" id="tabRaw">Raw</button>
+            <button class="r-tab" id="tabPreview">Preview</button>
+          </div>
+          <div class="result-actions">
+            <button class="r-action" id="copyBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="1.5"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              Copy
+            </button>
+            <button class="r-action" id="downloadBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Download
+            </button>
+            <button class="r-action" id="openFolderBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+              Folder
+            </button>
+          </div>
+        </div>
+        <div class="result-pane" id="resultContent">
+          <pre class="raw-view" id="resultRaw"></pre>
+          <div class="preview-view prose" id="resultPreview" hidden></div>
+        </div>
+        <div class="result-foot" id="resultMeta"></div>
+      </div>
+
+      <div class="error-state" id="errorState" hidden>
+        <div class="error-sigil" aria-hidden="true">!</div>
+        <p class="error-head">Conversion failed</p>
+        <pre class="error-body" id="errorDetail"></pre>
+        <button class="error-retry" id="retryBtn">Try again</button>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- History -->
+  <footer class="history">
+    <button class="history-head" id="historyToggle">
+      <span class="history-label">Recent</span>
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" class="toggle-arrow">
+        <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <div class="history-scroll" id="historyList" hidden></div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
