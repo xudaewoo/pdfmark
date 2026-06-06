@@ -1,0 +1,12 @@
+#!/bin/bash
+# Resolve project root: three levels up from .app/Contents/MacOS/
+PROJECT="$(cd "$(dirname "$0")/../../.." && pwd)"
+PYTHON="$PROJECT/.venv/bin/python"
+
+if [ ! -f "$PYTHON" ]; then
+  osascript -e 'display alert "pdfmark" message "Virtual environment not found.\nRun: python -m venv .venv && pip install -r requirements.txt" as critical'
+  exit 1
+fi
+
+cd "$PROJECT"
+exec "$PYTHON" main.py
