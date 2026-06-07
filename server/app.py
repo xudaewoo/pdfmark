@@ -31,7 +31,12 @@ for _d in (UPLOAD_DIR, RANGE_DIR, GLM_OUTPUT_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="pdfmark")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:7655", "http://127.0.0.1:7655"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
 _mineru_api_proc: subprocess.Popen | None = None
@@ -277,8 +282,8 @@ async def set_glm_key(body: dict):
 
 
 @app.post("/open_folder")
-async def open_folder(body: dict):
-    path = body.get("path", str(OUTPUT_DIR))
+async def open_folder():
+    path = str(OUTPUT_DIR)
     if sys.platform == "darwin":
         subprocess.Popen(["open", path])
     elif sys.platform == "win32":
