@@ -169,7 +169,7 @@ body {
 
 /* ── Left Panel ── */
 .panel {
-  width: 294px;
+  width: 310px;
   flex-shrink: 0;
   border-right: 1px solid var(--rule);
   background: var(--paper);
@@ -505,6 +505,7 @@ body {
 }
 .page-input {
   flex: 1;
+  min-width: 0;
   background: var(--lift-1);
   border: 1px solid var(--rule);
   border-radius: var(--r-sm);
@@ -968,3 +969,20 @@ body {
   from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: none; }
 }
+
+/* ── Long-doc hint ── */
+.page-hint {
+  display: flex;
+  gap: 5px;
+  align-items: flex-start;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--text-3);
+  background: rgba(201,64,42,.06);
+  border: 1px solid rgba(201,64,42,.18);
+  border-radius: var(--r-sm);
+  padding: 7px 9px;
+  animation: fadein .2s ease both;
+}
+.page-hint-icon { flex-shrink: 0; margin-top: 1px; }

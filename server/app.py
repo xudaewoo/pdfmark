@@ -147,6 +147,18 @@ async def read_output(body: dict):
     }
 
 
+@app.post("/pdf/pagecount")
+async def pdf_pagecount(file: UploadFile = File(...)):
+    data = await file.read()
+    try:
+        from pypdf import PdfReader
+        import io
+        reader = PdfReader(io.BytesIO(data))
+        return {"pages": len(reader.pages)}
+    except Exception:
+        return {"pages": None}
+
+
 @app.post("/convert")
 async def convert(
     background_tasks: BackgroundTasks,

@@ -31,6 +31,7 @@ const downloadBtn   = $('downloadBtn')
 const openFolderBtn = $('openFolderBtn')
 const retryBtn      = $('retryBtn')
 
+const pageHint      = $('pageHint')
 const emptyState    = $('emptyState')
 const progressState = $('progressState')
 const resultState   = $('resultState')
@@ -131,6 +132,17 @@ glmKeyChange.addEventListener('click', e => {
 })
 
 // ── File handling ──
+async function checkPageCount(file) {
+  if (!file.name.toLowerCase().endsWith('.pdf')) { pageHint.hidden = true; return }
+  try {
+    const form = new FormData()
+    form.append('file', file)
+    const res = await fetch('/pdf/pagecount', { method: 'POST', body: form })
+    const { pages } = await res.json()
+    pageHint.hidden = !(pages && pages > 100)
+  } catch { pageHint.hidden = true }
+}
+
 function setFile(file) {
   if (!file) return
   state.file = file
@@ -140,6 +152,7 @@ function setFile(file) {
   uploadSelected.hidden = false
   uploadZone.classList.add('has-file')
   updateBtn()
+  checkPageCount(file)
 }
 
 function clearFile() {
@@ -148,6 +161,7 @@ function clearFile() {
   uploadIdle.hidden = false
   uploadSelected.hidden = true
   uploadZone.classList.remove('has-file')
+  pageHint.hidden = true
   updateBtn()
   show('empty')
 }
