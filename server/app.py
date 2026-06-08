@@ -38,6 +38,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
+app.mount("/output-files", StaticFiles(directory=str(OUTPUT_DIR)), name="output_files")
 
 _mineru_api_proc: subprocess.Popen | None = None
 

@@ -67,7 +67,7 @@ def _ensure_command(engine: str) -> str:
     )
 
 
-def _read_first_output(tmp_dir: str, output_format: str) -> tuple[str, str]:
+def _read_first_output(tmp_dir: str, output_format: str) -> tuple[str, str, Path]:
     ext_map = {"markdown": ".md", "html": ".html", "json": ".json"}
     ext = ext_map.get(output_format, ".md")
     candidates = sorted(Path(tmp_dir).rglob(f"*{ext}"))
@@ -77,7 +77,25 @@ def _read_first_output(tmp_dir: str, output_format: str) -> tuple[str, str]:
         generated = [str(p.relative_to(tmp_dir)) for p in Path(tmp_dir).rglob("*") if p.is_file()]
         raise FileNotFoundError(f"未找到 {ext} 输出文件。已生成文件：{generated[:30]}")
     out_path = candidates[0]
-    return out_path.read_text(encoding="utf-8", errors="replace"), out_path.suffix
+    return out_path.read_text(encoding="utf-8", errors="replace"), out_path.suffix, out_path
+
+
+def _copy_images(md_path: Path, output_dir: str, stem: str) -> str | None:
+    """将 md 文件同级的 images/ 目录复制到 output_dir/images_{stem}/，返回目录名。"""
+    img_src = md_path.parent / "images"
+    if not img_src.exists() or not any(img_src.iterdir()):
+        return None
+    dest_name = f"images_{stem}"
+    dest = Path(output_dir) / dest_name
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(str(img_src), str(dest))
+    return dest_name
+
+
+def _rewrite_image_paths(content: str, images_dir_name: str) -> str:
+    """把 markdown 里的相对路径 images/ 改写为可通过 HTTP 访问的绝对路径。"""
+    return content.replace("images/", f"/output-files/{images_dir_name}/")
 
 
 def _write_final(content: str, filepath: str, output_dir: str, suffix: str) -> str:
@@ -130,7 +148,12 @@ def convert_docling(
             legacy_format = "markdown" if output_format == "markdown" else output_format
             _run_command([executable, filepath, "--format", legacy_format, "--output", tmp_dir])
 
-        content, suffix = _read_first_output(tmp_dir, output_format)
+        content, suffix, md_path = _read_first_output(tmp_dir, output_format)
+        if include_images:
+            stem = Path(filepath).stem
+            images_dir_name = _copy_images(md_path, output_dir, stem)
+            if images_dir_name:
+                content = _rewrite_image_paths(content, images_dir_name)
 
     _write_final(content, filepath, output_dir, suffix)
     return content
@@ -167,7 +190,12 @@ def convert_mineru(filepath: str, output_format: str, output_dir: str, include_i
         else:
             args = [executable, "-p", filepath, "-o", tmp_dir, "-m", "auto"]
         _run_command(args, extra_env=no_proxy_env)
-        content, suffix = _read_first_output(tmp_dir, output_format)
+        content, suffix, md_path = _read_first_output(tmp_dir, output_format)
+        if include_images:
+            stem = Path(filepath).stem
+            images_dir_name = _copy_images(md_path, output_dir, stem)
+            if images_dir_name:
+                content = _rewrite_image_paths(content, images_dir_name)
 
     _write_final(content, filepath, output_dir, suffix)
     return content
